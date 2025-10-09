@@ -1,6 +1,6 @@
 As a user, I want to a unified endpoint, so that I don't need to access many substeps.
 
-# Senario: Unified Endpoint
+# Scenario: Unified Endpoint
 1. Given an endpoint named `cloze-deletion`
 * When user post text to it
 * And posted text with new line separated
@@ -14,3 +14,8 @@ As a user, I want to a unified endpoint, so that I don't need to access many sub
 1. Given the multiple text
 * When convet the word brefore hint with Cloze-Deletion
 ** Then we use new cloze index from 1 for each card
+
+# Scenario: Add HTML new line
+1. Given the formatted card text
+* When we finished conversion
+** Then we replace the new line in each card with HTML <br>

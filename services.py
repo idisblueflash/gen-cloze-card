@@ -96,5 +96,6 @@ def build_cloze_deletion_csv(text_value):
     writer = csv.writer(buffer, quoting=csv.QUOTE_ALL)
     for chunk in chunks:
         converted_chunk, _ = _convert_before_hint_with_state(chunk, start_index=1)
-        writer.writerow([convert_bold(converted_chunk)])
+        bold_converted = convert_bold(converted_chunk)
+        writer.writerow([bold_converted.replace("\n", "<br>")])
     return buffer.getvalue().encode("utf-8")
