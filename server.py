@@ -1,44 +1,15 @@
 #!/usr/bin/env python3
 import argparse
 import json
-import re
 import time
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from multiprocessing import Process
 from pathlib import Path
 
+from services import build_csv, chunk_text, convert_before_hint
+
 
 PROJECT_ROOT = Path(__file__).resolve().parent
-
-
-def chunk_text(text):
-    """Split incoming text into non-empty, trimmed lines for chunk-ready cards."""
-    lines = []
-    for line in text.splitlines():
-        trimmed = line.strip()
-        if trimmed:
-            lines.append(trimmed)
-    return lines
-
-
-def convert_before_hint(text):
-    """Wrap the word immediately preceding hint parentheses in Anki cloze syntax."""
-    counter = 0
-
-    def replacer(match):
-        nonlocal counter
-        word = match.group(1)
-        spacing = match.group(2)
-        hint = match.group(3)
-
-        # Ensure spacing defaults to a single space for readability.
-        spacing = spacing if spacing else " "
-
-        counter += 1
-        return f"{{{{c{counter}::{word}}}}}{spacing}({hint})"
-
-    pattern = re.compile(r"(\b(?!{{)[^\s(]+)(\s*)\(([^)]+)\)")
-    return pattern.sub(replacer, text)
 
 
 class EchoHandler(BaseHTTPRequestHandler):
@@ -72,7 +43,7 @@ class EchoHandler(BaseHTTPRequestHandler):
         return payload
 
     def do_POST(self):
-        if self.path not in ("/echo", "/chunk", "/convert-before-hint"):
+        if self.path not in ("/echo", "/chunk", "/convert-before-hint", "/export"):
             self._set_headers(404)
             self.wfile.write(json.dumps({"error": "Not found"}).encode("utf-8"))
             return
@@ -96,9 +67,17 @@ class EchoHandler(BaseHTTPRequestHandler):
             response_body = json.dumps({"text": text_value}).encode("utf-8")
         elif self.path == "/chunk":
             response_body = json.dumps({"chunks": chunk_text(text_value)}).encode("utf-8")
-        else:
+        elif self.path == "/convert-before-hint":
             converted = convert_before_hint(text_value)
             response_body = json.dumps({"text": converted}).encode("utf-8")
+        else:
+            response_body = build_csv(text_value)
+            self.send_response(200)
+            self.send_header("Content-Disposition", 'attachment; filename="cards.csv"')
+            self.send_header("Content-Type", "text/csv; charset=utf-8")
+            self.end_headers()
+            self.wfile.write(response_body)
+            return
 
         self._set_headers(200)
         self.wfile.write(response_body)
@@ -107,7 +86,6 @@ class EchoHandler(BaseHTTPRequestHandler):
         # Mirror default logging but route through print for clarity.
         message = "%s - - [%s] %s" % (self.client_address[0], self.log_date_time_string(), fmt % args)
         print(message)
-
 
 def run(port=8000):
     server_address = ("", port)

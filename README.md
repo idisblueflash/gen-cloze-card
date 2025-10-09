@@ -62,6 +62,17 @@ curl -X POST http://localhost:8000/convert-before-hint \
 {"text": "Q: What is a queue?\nA: New items go to the {{c1::rear}} (concept) while old ones leave the {{c2::front}} (concept)."}
 ```
 
+Download cards as a CSV file:
+
+```bash
+curl -X POST http://localhost:8000/export \
+  -H "Content-Type: application/json" \
+  -d '{"text": "SuperMemo helps you remember by using {{c1::spaced repetition}}.\nThe capital of France is {{c1::Paris}}.\nWater boils at {{c1::100°C}} under {{c2::standard pressure}}."}' \
+  -o cards.csv
+```
+
+The generated CSV contains a header row `Text` and one row per non-empty line.
+
 ## Development
 
 Run with auto-reload so server restarts when Python files change:
