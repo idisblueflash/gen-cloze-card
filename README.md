@@ -71,7 +71,7 @@ curl -X POST http://localhost:8000/export \
   -o cards.csv
 ```
 
-The generated CSV contains a header row `Text` and one row per non-empty line.
+The generated CSV contains each non-empty line quoted on its own row.
 
 ## Development
 
