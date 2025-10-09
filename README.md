@@ -61,3 +61,11 @@ curl -X POST http://localhost:8000/convert-before-hint \
 ```json
 {"text": "Q: What is a queue?\nA: New items go to the {{c1::rear}} (concept) while old ones leave the {{c2::front}} (concept)."}
 ```
+
+## Development
+
+Run with auto-reload so server restarts when Python files change:
+
+```bash
+python server.py --watch
+```
