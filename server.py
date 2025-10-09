@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 import argparse
 import json
+import re
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 
@@ -12,6 +13,22 @@ def chunk_text(text):
         if trimmed:
             lines.append(trimmed)
     return lines
+
+
+def convert_before_hint(text):
+    """Wrap the word immediately preceding hint parentheses in Anki cloze syntax."""
+    counter = 0
+
+    def replacer(match):
+        nonlocal counter
+        counter += 1
+        word = match.group(1)
+        spacing = match.group(2) or ""
+        hint = match.group(3)
+        return f"{{{{c{counter}::{word}}}}}{spacing}({hint})"
+
+    pattern = re.compile(r"(\b[^\s(]+)(\s*)\(([^)]+)\)")
+    return pattern.sub(replacer, text)
 
 
 class EchoHandler(BaseHTTPRequestHandler):
@@ -45,7 +62,7 @@ class EchoHandler(BaseHTTPRequestHandler):
         return payload
 
     def do_POST(self):
-        if self.path not in ("/echo", "/chunk"):
+        if self.path not in ("/echo", "/chunk", "/convert-before-hint"):
             self._set_headers(404)
             self.wfile.write(json.dumps({"error": "Not found"}).encode("utf-8"))
             return
@@ -67,8 +84,11 @@ class EchoHandler(BaseHTTPRequestHandler):
 
         if self.path == "/echo":
             response_body = json.dumps({"text": text_value}).encode("utf-8")
-        else:
+        elif self.path == "/chunk":
             response_body = json.dumps({"chunks": chunk_text(text_value)}).encode("utf-8")
+        else:
+            converted = convert_before_hint(text_value)
+            response_body = json.dumps({"text": converted}).encode("utf-8")
 
         self._set_headers(200)
         self.wfile.write(response_body)

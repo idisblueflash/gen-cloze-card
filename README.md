@@ -35,3 +35,17 @@ Response:
 ```json
 {"chunks": ["First card", "Second card"]}
 ```
+
+Convert the word before a hint (parentheses) into an Anki cloze deletion:
+
+```bash
+curl -X POST http://localhost:8000/convert-before-hint \
+  -H "Content-Type: application/json" \
+  -d '{"text": "Q: Where do new items enter in a queue?\nA: At the rear (concept)."}'
+```
+
+Response:
+
+```json
+{"text": "Q: Where do new items enter in a queue?\nA: At the {{c1::rear}} (concept)."}
+```
