@@ -28,11 +28,11 @@ def test_build_cloze_deletion_csv():
 
 
 def test_build_cloze_deletion_csv_with_bold():
-    text = "Q: Items enter at the **rear** (concept)\nA: They leave the **front** (concept)."
+    text = "Q: Items enter at the **rear**, \nA: They leave the **front** (concept)."
     csv_bytes = build_cloze_deletion_csv(text)
 
     expected = (
-        '"Q: Items enter at the {{c1::<b>rear</b>}} (concept)"\r\n'
+        '"Q: Items enter at the <b>rear</b>, "\r\n'
         '"A: They leave the {{c2::<b>front</b>}} (concept)."\r\n'
     ).encode("utf-8")
 

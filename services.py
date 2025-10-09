@@ -4,18 +4,20 @@ import re
 
 
 def chunk_text(text):
-    """Split incoming text into non-empty, trimmed lines for chunk-ready cards."""
+    """Split incoming text into non-empty lines while preserving original spacing."""
     lines = []
     for line in text.splitlines():
-        trimmed = line.strip()
-        if trimmed:
-            lines.append(trimmed)
+        if line.strip():
+            lines.append(line)
     return lines
 
 
-def convert_before_hint(text):
-    """Wrap the word immediately preceding hint parentheses in Anki cloze syntax."""
-    counter = 0
+_HINT_PATTERN = re.compile(r"(\b(?!{{)[^\s(]+)(\s*)\(([^)]+)\)")
+
+
+def _convert_before_hint_with_state(text, start_index=1):
+    """Internal helper that returns converted text and the next cloze index."""
+    counter = start_index - 1
 
     def replacer(match):
         nonlocal counter
@@ -41,8 +43,14 @@ def convert_before_hint(text):
         suffix = "*" * trailing_asterisks
         return f"{prefix}{{{{c{counter}::{core_word}}}}}{suffix}{spacing}({hint})"
 
-    pattern = re.compile(r"(\b(?!{{)[^\s(]+)(\s*)\(([^)]+)\)")
-    return pattern.sub(replacer, text)
+    converted = _HINT_PATTERN.sub(replacer, text)
+    return converted, counter + 1
+
+
+def convert_before_hint(text):
+    """Wrap the word immediately preceding hint parentheses in Anki cloze syntax."""
+    converted, _ = _convert_before_hint_with_state(text)
+    return converted
 
 
 _CLOZE_PATTERN = re.compile(r"\{\{c(\d+)::(.+?)}}$")
@@ -75,12 +83,13 @@ def build_csv(text_value):
 
 def build_cloze_deletion_csv(text_value):
     """Create a CSV with each chunk converted to cloze deletions."""
-    converted = convert_before_hint(text_value)
-    converted = convert_bold(converted)
-    chunks = chunk_text(converted)
+    chunks = chunk_text(text_value)
 
     buffer = io.StringIO()
     writer = csv.writer(buffer, quoting=csv.QUOTE_ALL)
+    next_index = 1
     for chunk in chunks:
-        writer.writerow([chunk])
+        converted_chunk, next_index_after = _convert_before_hint_with_state(chunk, next_index)
+        next_index = max(next_index_after, next_index + 1)
+        writer.writerow([convert_bold(converted_chunk)])
     return buffer.getvalue().encode("utf-8")
