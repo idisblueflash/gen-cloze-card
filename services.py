@@ -4,12 +4,19 @@ import re
 
 
 def chunk_text(text):
-    """Split incoming text into non-empty lines while preserving original spacing."""
-    lines = []
+    """Split input into card-sized chunks separated by blank lines."""
+    chunks = []
+    current_lines = []
     for line in text.splitlines():
         if line.strip():
-            lines.append(line)
-    return lines
+            current_lines.append(line)
+        else:
+            if current_lines:
+                chunks.append("\n".join(current_lines))
+                current_lines = []
+    if current_lines:
+        chunks.append("\n".join(current_lines))
+    return chunks
 
 
 _HINT_PATTERN = re.compile(r"(\b(?!{{)[^\s(]+)(\s*)\(([^)]+)\)")
@@ -89,7 +96,6 @@ def build_cloze_deletion_csv(text_value):
     writer = csv.writer(buffer, quoting=csv.QUOTE_ALL)
     next_index = 1
     for chunk in chunks:
-        converted_chunk, next_index_after = _convert_before_hint_with_state(chunk, next_index)
-        next_index = max(next_index_after, next_index + 1)
+        converted_chunk, next_index = _convert_before_hint_with_state(chunk, next_index)
         writer.writerow([convert_bold(converted_chunk)])
     return buffer.getvalue().encode("utf-8")

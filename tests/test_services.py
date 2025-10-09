@@ -1,6 +1,6 @@
 import pytest
 
-from services import build_cloze_deletion_csv, convert_bold
+from services import build_cloze_deletion_csv, chunk_text, convert_bold
 
 
 @pytest.mark.parametrize(
@@ -15,13 +15,28 @@ def test_convert_bold(text, expected):
     assert convert_bold(text) == expected
 
 
+def test_chunk_text_splits_on_blank_lines():
+    text = (
+        "Q: What does the function **Queue()** do?\n"
+        "A: Creates a new empty (adj) queue.\n"
+        "\n"
+        "Q: What does **enqueue(item)** do?  \n"
+        "A: Adds(verb) a new item to the rear of the queue."
+    )
+    expected = [
+        "Q: What does the function **Queue()** do?\nA: Creates a new empty (adj) queue.",
+        "Q: What does **enqueue(item)** do?  \nA: Adds(verb) a new item to the rear of the queue.",
+    ]
+    assert chunk_text(text) == expected
+
+
 def test_build_cloze_deletion_csv():
     text = "Q: Items enter at the rear (concept)\nA: They leave the front (concept)."
     csv_bytes = build_cloze_deletion_csv(text)
 
     expected = (
-        '"Q: Items enter at the {{c1::rear}} (concept)"\r\n'
-        '"A: They leave the {{c2::front}} (concept)."\r\n'
+        '"Q: Items enter at the {{c1::rear}} (concept)\n'
+        'A: They leave the {{c2::front}} (concept)."\r\n'
     ).encode("utf-8")
 
     assert csv_bytes == expected
@@ -32,8 +47,8 @@ def test_build_cloze_deletion_csv_with_bold():
     csv_bytes = build_cloze_deletion_csv(text)
 
     expected = (
-        '"Q: Items enter at the <b>rear</b>, "\r\n'
-        '"A: They leave the {{c2::<b>front</b>}} (concept)."\r\n'
+        '"Q: Items enter at the <b>rear</b>, \n'
+        'A: They leave the {{c1::<b>front</b>}} (concept)."\r\n'
     ).encode("utf-8")
 
     assert csv_bytes == expected
