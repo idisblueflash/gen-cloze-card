@@ -74,16 +74,18 @@ curl -X POST http://localhost:8000/convert-bold \
 {"text": "Q: What <b>rule</b> does a <b>queue</b> follow?"}
 ```
 
-Create cloze-deletion cards and download them in one step:
+Create cloze-deletion cards from a plain text file and download them in one step:
 
 ```bash
 curl -X POST http://localhost:8000/cloze-deletion \
   -H "Content-Type: application/json" \
-  -d '{"text": "Items enter at the rear (concept).\nOld items leave the front (concept)."}' \
+  --data "$(jq -Rs '{text: .}' cards.txt)" \
   -o cloze-deletion.csv
 ```
 
-The response is a CSV named `cloze-deletion.csv` with one converted chunk per row.
+`cards.txt` can contain your multiline content exactly as you want it. The command uses `jq -Rs` to wrap the file in the correct JSON payload.
+
+If you prefer a shortcut, `./upload.sh cards.txt` will do the same (defaults to `cards.txt` when no argument is supplied). The script relies on `jq`; install it first (`brew install jq`, `apt-get install jq`, etc.).
 
 Download cards as a CSV file:
 
