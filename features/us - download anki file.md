@@ -12,7 +12,6 @@ As a user, I want to download the .csv file, so that i can use it later
 ** Then provide user a .csv file as response
 ** And the format like below
 ```
-"Text"
 "SuperMemo helps you remember by using {{c1::spaced repetition}}."
 "The capital of France is {{c1::Paris}}."
 "Water boils at {{c1::100°C}} under {{c2::standard pressure}}."

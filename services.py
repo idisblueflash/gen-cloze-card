@@ -34,10 +34,9 @@ def convert_before_hint(text):
 
 
 def build_csv(text_value):
-    """Create CSV content with a header row and one line per card."""
+    """Create CSV content with one quoted row per non-empty card line."""
     buffer = io.StringIO()
     writer = csv.writer(buffer, quoting=csv.QUOTE_ALL)
-    writer.writerow(["Text"])
     for line in text_value.splitlines():
         stripped = line.strip()
         if stripped:
