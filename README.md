@@ -49,3 +49,15 @@ Response:
 ```json
 {"text": "Q: Where do new items enter in a queue?\nA: At the {{c1::rear}} (concept)."}
 ```
+
+Multiple hints are numbered incrementally:
+
+```bash
+curl -X POST http://localhost:8000/convert-before-hint \
+  -H "Content-Type: application/json" \
+  -d '{"text": "Q: What is a queue?\nA: New items go to the rear (concept) while old ones leave the front(concept)."}'
+```
+
+```json
+{"text": "Q: What is a queue?\nA: New items go to the {{c1::rear}} (concept) while old ones leave the {{c2::front}} (concept)."}
+```

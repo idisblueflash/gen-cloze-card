@@ -21,13 +21,17 @@ def convert_before_hint(text):
 
     def replacer(match):
         nonlocal counter
-        counter += 1
         word = match.group(1)
-        spacing = match.group(2) or ""
+        spacing = match.group(2)
         hint = match.group(3)
+
+        # Ensure spacing defaults to a single space for readability.
+        spacing = spacing if spacing else " "
+
+        counter += 1
         return f"{{{{c{counter}::{word}}}}}{spacing}({hint})"
 
-    pattern = re.compile(r"(\b[^\s(]+)(\s*)\(([^)]+)\)")
+    pattern = re.compile(r"(\b(?!{{)[^\s(]+)(\s*)\(([^)]+)\)")
     return pattern.sub(replacer, text)
 
 
