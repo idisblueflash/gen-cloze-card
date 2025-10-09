@@ -41,6 +41,19 @@ def test_build_cloze_deletion_csv():
 
     assert csv_bytes == expected
 
+def test_build_cloze_deletion_with_cards():
+    text = "Q: **Where** do **new items** enter in a **queue**?  \nA: At the rear (concept).\n\nQ: From **where** are items **removed** in a **queue**?  \nA: From the front (concept)."
+    csv_bytes = build_cloze_deletion_csv(text)
+
+    expected = (
+        '"Q: <b>Where</b> do <b>new items</b> enter in a <b>queue</b>?  \n'
+        'A: At the {{c1::rear}} (concept)."\r\n'
+        '"Q: From <b>where</b> are items <b>removed</b> in a <b>queue</b>?  \n'
+        'A: From the {{c1::front}} (concept)."\r\n'
+    ).encode("utf-8")
+
+    assert csv_bytes == expected
+
 
 def test_build_cloze_deletion_csv_with_bold():
     text = "Q: Items enter at the **rear**, \nA: They leave the **front** (concept)."
@@ -49,6 +62,26 @@ def test_build_cloze_deletion_csv_with_bold():
     expected = (
         '"Q: Items enter at the <b>rear</b>, \n'
         'A: They leave the {{c1::<b>front</b>}} (concept)."\r\n'
+    ).encode("utf-8")
+
+    assert csv_bytes == expected
+
+
+def test_build_cloze_deletion_csv_resets_index_per_chunk():
+    text = (
+        "Q: Items enter at the rear (concept)\n"
+        "A: They leave the front (concept).\n"
+        "\n"
+        "Q: Another item sits at the head (concept)\n"
+        "A: It exits through the tail (concept)."
+    )
+    csv_bytes = build_cloze_deletion_csv(text)
+
+    expected = (
+        '"Q: Items enter at the {{c1::rear}} (concept)\n'
+        'A: They leave the {{c2::front}} (concept)."\r\n'
+        '"Q: Another item sits at the {{c1::head}} (concept)\n'
+        'A: It exits through the {{c2::tail}} (concept)."\r\n'
     ).encode("utf-8")
 
     assert csv_bytes == expected

@@ -11,3 +11,6 @@ As a user, I want to a unified endpoint, so that I don't need to access many sub
 1. Given the converted chunks
 * When response 
 ** Then response a cloze-deletion.csv file 
+1. Given the multiple text
+* When convet the word brefore hint with Cloze-Deletion
+** Then we use new cloze index from 1 for each card
