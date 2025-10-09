@@ -2,7 +2,13 @@
 import argparse
 import json
 import re
+import time
 from http.server import BaseHTTPRequestHandler, HTTPServer
+from multiprocessing import Process
+from pathlib import Path
+
+
+PROJECT_ROOT = Path(__file__).resolve().parent
 
 
 def chunk_text(text):
@@ -116,11 +122,65 @@ def run(port=8000):
         httpd.server_close()
 
 
+def _snapshot_files(root):
+    """Capture modification times for all Python files under root."""
+    snapshot = {}
+    for path in root.rglob("*.py"):
+        try:
+            snapshot[path] = path.stat().st_mtime
+        except FileNotFoundError:
+            continue
+    return snapshot
+
+
+def run_with_reload(port=8000, interval=1.0):
+    """Run the server and automatically reload on Python file changes."""
+    watched_root = PROJECT_ROOT
+    last_snapshot = _snapshot_files(watched_root)
+    server_process = Process(target=run, args=(port,), daemon=True)
+    server_process.start()
+
+    try:
+        while True:
+            time.sleep(interval)
+            current_snapshot = _snapshot_files(watched_root)
+            if not server_process.is_alive():
+                exitcode = server_process.exitcode
+                print(f"Server stopped (exit code {exitcode}); restarting...")
+                server_process.join(timeout=1)
+                server_process = Process(target=run, args=(port,), daemon=True)
+                server_process.start()
+                last_snapshot = current_snapshot
+                continue
+
+            if current_snapshot != last_snapshot:
+                print("Detected changes, reloading server...")
+                server_process.terminate()
+                server_process.join(timeout=2)
+                last_snapshot = current_snapshot
+                server_process = Process(target=run, args=(port,), daemon=True)
+                server_process.start()
+    except KeyboardInterrupt:
+        print("\nStopping auto-reload server...")
+    finally:
+        if server_process.is_alive():
+            server_process.terminate()
+        server_process.join(timeout=2)
+
+
 def main():
-    parser = argparse.ArgumentParser(description="Simple echo API server.")
+    parser = argparse.ArgumentParser(description="Simple API server with optional auto-reload.")
     parser.add_argument("--port", type=int, default=8000, help="Port to listen on.")
+    parser.add_argument(
+        "--watch",
+        action="store_true",
+        help="Automatically reload the server when Python files change.",
+    )
     args = parser.parse_args()
-    run(args.port)
+    if args.watch:
+        run_with_reload(args.port)
+    else:
+        run(args.port)
 
 
 if __name__ == "__main__":
