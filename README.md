@@ -93,10 +93,20 @@ Run with auto-reload so server restarts when Python files change:
 python server.py --watch
 ```
 
-## Tests
+## Environment
 
-Run the unit test suite:
+Set up a local virtual environment so the project runs with an isolated Python interpreter (the code only needs the standard library right now, so no extra installs are required):
 
 ```bash
-python -m unittest
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+```
+
+## Tests
+
+Run the test suite with `pytest`:
+
+```bash
+pytest
 ```
