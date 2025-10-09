@@ -4,6 +4,16 @@ import json
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 
+def chunk_text(text):
+    """Split incoming text into non-empty, trimmed lines for chunk-ready cards."""
+    lines = []
+    for line in text.splitlines():
+        trimmed = line.strip()
+        if trimmed:
+            lines.append(trimmed)
+    return lines
+
+
 class EchoHandler(BaseHTTPRequestHandler):
     """Simple handler that echoes JSON payloads back to the caller."""
 
@@ -12,12 +22,7 @@ class EchoHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", "application/json")
         self.end_headers()
 
-    def do_POST(self):
-        if self.path != "/echo":
-            self._set_headers(404)
-            self.wfile.write(json.dumps({"error": "Not found"}).encode("utf-8"))
-            return
-
+    def _parse_json(self):
         try:
             content_length = int(self.headers.get("Content-Length", "0"))
         except ValueError:
@@ -26,7 +31,7 @@ class EchoHandler(BaseHTTPRequestHandler):
         if content_length <= 0:
             self._set_headers(400)
             self.wfile.write(json.dumps({"error": "Empty request body"}).encode("utf-8"))
-            return
+            return None
 
         raw_body = self.rfile.read(content_length)
 
@@ -35,6 +40,18 @@ class EchoHandler(BaseHTTPRequestHandler):
         except json.JSONDecodeError:
             self._set_headers(400)
             self.wfile.write(json.dumps({"error": "Body must be valid JSON"}).encode("utf-8"))
+            return None
+
+        return payload
+
+    def do_POST(self):
+        if self.path not in ("/echo", "/chunk"):
+            self._set_headers(404)
+            self.wfile.write(json.dumps({"error": "Not found"}).encode("utf-8"))
+            return
+
+        payload = self._parse_json()
+        if payload is None:
             return
 
         if "text" not in payload:
@@ -42,7 +59,17 @@ class EchoHandler(BaseHTTPRequestHandler):
             self.wfile.write(json.dumps({"error": "Missing 'text' field"}).encode("utf-8"))
             return
 
-        response_body = json.dumps({"text": payload["text"]}).encode("utf-8")
+        text_value = payload["text"]
+        if not isinstance(text_value, str):
+            self._set_headers(400)
+            self.wfile.write(json.dumps({"error": "'text' must be a string"}).encode("utf-8"))
+            return
+
+        if self.path == "/echo":
+            response_body = json.dumps({"text": text_value}).encode("utf-8")
+        else:
+            response_body = json.dumps({"chunks": chunk_text(text_value)}).encode("utf-8")
+
         self._set_headers(200)
         self.wfile.write(response_body)
 

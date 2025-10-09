@@ -21,3 +21,17 @@ The server responds with the same payload:
 ```json
 {"text": "Hello"}
 ```
+
+Chunk input text into individual cards:
+
+```bash
+curl -X POST http://localhost:8000/chunk \
+  -H "Content-Type: application/json" \
+  -d '{"text": "First card\nSecond card"}'
+```
+
+Response:
+
+```json
+{"chunks": ["First card", "Second card"]}
+```
