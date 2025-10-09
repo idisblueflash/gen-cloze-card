@@ -62,6 +62,18 @@ curl -X POST http://localhost:8000/convert-before-hint \
 {"text": "Q: What is a queue?\nA: New items go to the {{c1::rear}} (concept) while old ones leave the {{c2::front}} (concept)."}
 ```
 
+Convert markdown bold markers into HTML `<b>` tags:
+
+```bash
+curl -X POST http://localhost:8000/convert-bold \
+  -H "Content-Type: application/json" \
+  -d '{"text": "Q: What **rule** does a **queue** follow?"}'
+```
+
+```json
+{"text": "Q: What <b>rule</b> does a <b>queue</b> follow?"}
+```
+
 Download cards as a CSV file:
 
 ```bash
@@ -79,4 +91,12 @@ Run with auto-reload so server restarts when Python files change:
 
 ```bash
 python server.py --watch
+```
+
+## Tests
+
+Run the unit test suite:
+
+```bash
+python -m unittest
 ```

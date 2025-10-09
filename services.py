@@ -33,6 +33,11 @@ def convert_before_hint(text):
     return pattern.sub(replacer, text)
 
 
+def convert_bold(text):
+    """Replace **word** style highlights with HTML bold tags."""
+    return re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", text)
+
+
 def build_csv(text_value):
     """Create CSV content with one quoted row per non-empty card line."""
     buffer = io.StringIO()

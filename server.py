@@ -6,7 +6,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from multiprocessing import Process
 from pathlib import Path
 
-from services import build_csv, chunk_text, convert_before_hint
+from services import build_csv, chunk_text, convert_before_hint, convert_bold
 
 
 PROJECT_ROOT = Path(__file__).resolve().parent
@@ -43,7 +43,7 @@ class EchoHandler(BaseHTTPRequestHandler):
         return payload
 
     def do_POST(self):
-        if self.path not in ("/echo", "/chunk", "/convert-before-hint", "/export"):
+        if self.path not in ("/echo", "/chunk", "/convert-before-hint", "/convert-bold", "/export"):
             self._set_headers(404)
             self.wfile.write(json.dumps({"error": "Not found"}).encode("utf-8"))
             return
@@ -69,6 +69,9 @@ class EchoHandler(BaseHTTPRequestHandler):
             response_body = json.dumps({"chunks": chunk_text(text_value)}).encode("utf-8")
         elif self.path == "/convert-before-hint":
             converted = convert_before_hint(text_value)
+            response_body = json.dumps({"text": converted}).encode("utf-8")
+        elif self.path == "/convert-bold":
+            converted = convert_bold(text_value)
             response_body = json.dumps({"text": converted}).encode("utf-8")
         else:
             response_body = build_csv(text_value)
