@@ -1,0 +1,13 @@
+As a user, I want to a unified endpoint, so that I don't need to access many substeps.
+
+# Senario: Unified Endpoint
+1. Given an endpoint named `cloze-deletion`
+* When user post text to it
+* And posted text with new line separated
+** Then chunk into list of text
+1. Given the posted text
+* When a list of text chunked
+** Then convert the word before hint with Cloze-Deletion format for each chunk
+1. Given the converted chunks
+* When response 
+** Then response a cloze-deletion.csv file 
