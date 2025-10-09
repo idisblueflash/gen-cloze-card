@@ -6,7 +6,13 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from multiprocessing import Process
 from pathlib import Path
 
-from services import build_csv, chunk_text, convert_before_hint, convert_bold
+from services import (
+    build_cloze_deletion_csv,
+    build_csv,
+    chunk_text,
+    convert_before_hint,
+    convert_bold,
+)
 
 
 PROJECT_ROOT = Path(__file__).resolve().parent
@@ -19,6 +25,13 @@ class EchoHandler(BaseHTTPRequestHandler):
         self.send_response(status)
         self.send_header("Content-Type", "application/json")
         self.end_headers()
+
+    def _send_csv(self, payload: bytes, filename: str):
+        self.send_response(200)
+        self.send_header("Content-Disposition", f'attachment; filename="{filename}"')
+        self.send_header("Content-Type", "text/csv; charset=utf-8")
+        self.end_headers()
+        self.wfile.write(payload)
 
     def _parse_json(self):
         try:
@@ -43,7 +56,14 @@ class EchoHandler(BaseHTTPRequestHandler):
         return payload
 
     def do_POST(self):
-        if self.path not in ("/echo", "/chunk", "/convert-before-hint", "/convert-bold", "/export"):
+        if self.path not in (
+            "/echo",
+            "/chunk",
+            "/convert-before-hint",
+            "/convert-bold",
+            "/export",
+            "/cloze-deletion",
+        ):
             self._set_headers(404)
             self.wfile.write(json.dumps({"error": "Not found"}).encode("utf-8"))
             return
@@ -73,13 +93,13 @@ class EchoHandler(BaseHTTPRequestHandler):
         elif self.path == "/convert-bold":
             converted = convert_bold(text_value)
             response_body = json.dumps({"text": converted}).encode("utf-8")
+        elif self.path == "/cloze-deletion":
+            response_body = build_cloze_deletion_csv(text_value)
+            self._send_csv(response_body, "cloze-deletion.csv")
+            return
         else:
             response_body = build_csv(text_value)
-            self.send_response(200)
-            self.send_header("Content-Disposition", 'attachment; filename="cards.csv"')
-            self.send_header("Content-Type", "text/csv; charset=utf-8")
-            self.end_headers()
-            self.wfile.write(response_body)
+            self._send_csv(response_body, "cards.csv")
             return
 
         self._set_headers(200)

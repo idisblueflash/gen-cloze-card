@@ -1,5 +1,6 @@
 As a user, I want to convert the marked text, so that i can get the correct format for Anki
 
+# Scenario: convert one word
 1. Given a card text as below:
 ```
 Q: Where do new items enter in a queue?  
@@ -12,6 +13,7 @@ Q: Where do new items enter in a queue?
 A: At the {{c1::rear}} (concept).
 ```
 
+# Scenario: convert more words
 2. Given a card text:
 ```
 Q: What is a queue in computer science?  

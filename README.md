@@ -74,6 +74,17 @@ curl -X POST http://localhost:8000/convert-bold \
 {"text": "Q: What <b>rule</b> does a <b>queue</b> follow?"}
 ```
 
+Create cloze-deletion cards and download them in one step:
+
+```bash
+curl -X POST http://localhost:8000/cloze-deletion \
+  -H "Content-Type: application/json" \
+  -d '{"text": "Items enter at the rear (concept).\nOld items leave the front (concept)."}' \
+  -o cloze-deletion.csv
+```
+
+The response is a CSV named `cloze-deletion.csv` with one converted chunk per row.
+
 Download cards as a CSV file:
 
 ```bash

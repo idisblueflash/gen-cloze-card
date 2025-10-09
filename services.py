@@ -26,16 +26,40 @@ def convert_before_hint(text):
         # Ensure spacing defaults to a single space for readability.
         spacing = spacing if spacing else " "
 
+        # Preserve surrounding asterisks (e.g. **word**) so bold markup can be applied later.
+        leading_asterisks = len(word) - len(word.lstrip("*"))
+        trailing_asterisks = len(word) - len(word.rstrip("*"))
+
+        end_index = len(word) - trailing_asterisks if trailing_asterisks else len(word)
+        core_word = word[leading_asterisks:end_index]
+
+        if not core_word:
+            return match.group(0)
+
         counter += 1
-        return f"{{{{c{counter}::{word}}}}}{spacing}({hint})"
+        prefix = "*" * leading_asterisks
+        suffix = "*" * trailing_asterisks
+        return f"{prefix}{{{{c{counter}::{core_word}}}}}{suffix}{spacing}({hint})"
 
     pattern = re.compile(r"(\b(?!{{)[^\s(]+)(\s*)\(([^)]+)\)")
     return pattern.sub(replacer, text)
 
 
+_CLOZE_PATTERN = re.compile(r"\{\{c(\d+)::(.+?)}}$")
+
+
 def convert_bold(text):
     """Replace **word** style highlights with HTML bold tags."""
-    return re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", text)
+
+    def replacer(match):
+        inner = match.group(1)
+        cloze_match = _CLOZE_PATTERN.fullmatch(inner)
+        if cloze_match:
+            index, content = cloze_match.groups()
+            return f"{{{{c{index}::<b>{content}</b>}}}}"
+        return f"<b>{inner}</b>"
+
+    return re.sub(r"\*\*(.+?)\*\*", replacer, text)
 
 
 def build_csv(text_value):
@@ -46,4 +70,17 @@ def build_csv(text_value):
         stripped = line.strip()
         if stripped:
             writer.writerow([stripped])
+    return buffer.getvalue().encode("utf-8")
+
+
+def build_cloze_deletion_csv(text_value):
+    """Create a CSV with each chunk converted to cloze deletions."""
+    converted = convert_before_hint(text_value)
+    converted = convert_bold(converted)
+    chunks = chunk_text(converted)
+
+    buffer = io.StringIO()
+    writer = csv.writer(buffer, quoting=csv.QUOTE_ALL)
+    for chunk in chunks:
+        writer.writerow([chunk])
     return buffer.getvalue().encode("utf-8")
